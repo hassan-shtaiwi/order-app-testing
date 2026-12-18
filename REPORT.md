@@ -33,3 +33,4 @@
 
 `[اكتب هنا: صف خطأً أو فشلاً فعلياً واجهته أثناء التشغيل محلياً أو في GitHub Actions — مثل نسيان تشغيل الخادم قبل اختبارات الـ API، أو انشغال المنفذ 8080، أو رجوع 201 بدلاً من 400 عند إرسال كمية 0 قبل إصلاح OrderService.java — مع توضيح السبب وطريقة الحل.]`
 https://github.com/hassan-shtaiwi/order-app-testing/actions/runs/50235408906
+https://github.com/hassan-shtaiwi/order-app-testing/actions/runs/50241483719

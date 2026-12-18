@@ -27,7 +27,7 @@ class OrderServiceTest {
     @Test
     @DisplayName("إرجاع الحالة PAID والمجموع الصحيح عند نجاح الدفع")
     void checkoutShouldReturnPaidAndCorrectTotalWhenPaymentSucceeds() {
-        when(gateway.charge("202310635", 70.0)).thenReturn(true);
+        when(gateway.charge("202310635", 60.0)).thenReturn(true);
 
         Order order = service.checkout("202310635", 2, 30.0);
 
