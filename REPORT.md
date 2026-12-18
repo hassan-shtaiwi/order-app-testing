@@ -10,9 +10,9 @@
 
 ## 2. أي مستوى من الاختبارات أعطاك نتيجة أسرع، وأيهم أبطأ؟ (مع ذكر الأوقات)
 
-- **الأسرع:** `unit-tests` (JUnit 5 + Mockito) — `[اكتب هنا: مثلاً الوقت المحلي ومدة الـ job في GitHub Actions]` — لأنه يستخدم mock لـ `PaymentGateway` ويعمل في الذاكرة فقط دون تشغيل Spring Boot أو تثبيت حزم Node أو فتح متصفح.
-- **المتوسط:** `api-tests` (Playwright `request` fixture) — `[اكتب هنا: مدة الـ job في GitHub Actions]` — أبطأ من اختبارات الوحدات لأنه يثبت حزم npm ويشغل Spring Boot على المنفذ `8080` ويرسل طلبات HTTP فعلية، لكنه لا يثبت ولا يشغل متصفح Chromium.
-- **الأبطأ:** `ui-tests` (Playwright Chromium) — `[اكتب هنا: مدة الـ job في GitHub Actions]` — لأنه يثبت متصفح Chromium مع مكتبات النظام على Linux، ويشغل Spring Boot، وينفذ التفاعل داخل متصفح حقيقي.
+- **الأسرع:** `unit-tests` (JUnit 5 + Mockito) — `[sاكتب هنا:25 job في GitHub Actions]` — لأنه يستخدم mock لـ `PaymentGateway` ويعمل في الذاكرة فقط دون تشغيل Spring Boot أو تثبيت حزم Node أو فتح متصفح.
+- **المتوسط:** `api-tests` (Playwright `request` fixture) — `[اكتب هنا: s27 job في GitHub Actions]` — أبطأ من اختبارات الوحدات لأنه يثبت حزم npm ويشغل Spring Boot على المنفذ `8080` ويرسل طلبات HTTP فعلية، لكنه لا يثبت ولا يشغل متصفح Chromium.
+- **الأبطأ:** `ui-tests` (Playwright Chromium) — `[sاكتب هنا: 49 job في GitHub Actions]` — لأنه يثبت متصفح Chromium مع مكتبات النظام على Linux، ويشغل Spring Boot، وينفذ التفاعل داخل متصفح حقيقي.
 
 ## 3. لماذا يتم تشغيل اختبارات الـ UI في النهاية، وماذا سيحدث لوقت الـ Pipeline لو عكسنا الترتيب؟
 
@@ -32,3 +32,4 @@
 ## 5. اختبار واحد كان متقلباً (Flaky) أو فشل لسبب لم تتوقعه، وما كان سببه؟
 
 `[اكتب هنا: صف خطأً أو فشلاً فعلياً واجهته أثناء التشغيل محلياً أو في GitHub Actions — مثل نسيان تشغيل الخادم قبل اختبارات الـ API، أو انشغال المنفذ 8080، أو رجوع 201 بدلاً من 400 عند إرسال كمية 0 قبل إصلاح OrderService.java — مع توضيح السبب وطريقة الحل.]`
+https://github.com/hassan-shtaiwi/order-app-testing/actions/runs/50235408906
