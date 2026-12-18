@@ -1,0 +1,187 @@
+# خط أنابيب التكامل المستمر (CI) لتشغيل اختبارات المشروع تلقائياً على GitHub Actions
+name: خط أنابيب الاختبارات الآلية (CI Pipeline)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  # الوظيفة 1: اختبارات الوحدات (يجب إبقاء المعرّف unit-tests كما هو مطلوب في التكليف)
+  unit-tests:
+    name: اختبارات الوحدات (Unit Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: جلب كود المستودع
+        uses: actions/checkout@v4
+
+      - name: إعداد Java 25 مع تخزين Maven المؤقت
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: تشغيل اختبارات الوحدات (mvn clean test)
+        working-directory: backend
+        run: mvn -B clean test
+
+  # الوظيفة 2: اختبارات الـ API وتعتمد على نجاح unit-tests
+  api-tests:
+    name: اختبارات الـ API (Playwright API)
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: جلب كود المستودع
+        uses: actions/checkout@v4
+
+      - name: إعداد Java 25 مع تخزين Maven المؤقت
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: إعداد Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: تثبيت حزم Playwright
+        working-directory: e2e
+        run: npm install
+
+      - name: تشغيل خادم Spring Boot والانتظار حتى يستجيب
+        working-directory: backend
+        run: |
+          nohup mvn -B spring-boot:run > ../backend.log 2>&1 < /dev/null &
+          PID=$!
+          echo "SERVER_PID=$PID" >> "$GITHUB_ENV"
+          echo "Waiting for backend on http://localhost:8080..."
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:8080/ > /dev/null; then
+              echo "Backend is ready (attempt $i)."
+              exit 0
+            fi
+            if ! kill -0 "$PID" 2>/dev/null; then
+              echo "Backend process exited unexpectedly."
+              head -n 40 ../backend.log || true
+              tail -n 40 ../backend.log || true
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "Backend failed to start within 90 seconds."
+          head -n 40 ../backend.log || true
+          tail -n 40 ../backend.log || true
+          exit 1
+
+      - name: تشغيل اختبارات الـ API
+        working-directory: e2e
+        run: npm run test:api
+
+      - name: عرض سجل الخادم عند الفشل
+        if: failure()
+        run: |
+          echo "=== Backend log (first 40 lines) ==="
+          head -n 40 backend.log || true
+          echo "=== Backend log (last 40 lines) ==="
+          tail -n 40 backend.log || true
+
+      - name: إيقاف خادم Spring Boot
+        if: always()
+        run: |
+          if [ -n "${SERVER_PID:-}" ]; then
+            pkill -P "$SERVER_PID" 2>/dev/null || true
+            kill "$SERVER_PID" 2>/dev/null || true
+          fi
+
+  # الوظيفة 3: اختبارات الواجهة وتعتمد على نجاح api-tests
+  ui-tests:
+    name: اختبارات الواجهة (Playwright UI)
+    needs: api-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: جلب كود المستودع
+        uses: actions/checkout@v4
+
+      - name: إعداد Java 25 مع تخزين Maven المؤقت
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: إعداد Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: تثبيت حزم Playwright
+        working-directory: e2e
+        run: npm install
+
+      - name: تثبيت متصفح Chromium ومكتبات النظام
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: تشغيل خادم Spring Boot والانتظار حتى يستجيب
+        working-directory: backend
+        run: |
+          nohup mvn -B spring-boot:run > ../backend.log 2>&1 < /dev/null &
+          PID=$!
+          echo "SERVER_PID=$PID" >> "$GITHUB_ENV"
+          echo "Waiting for backend on http://localhost:8080..."
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:8080/ > /dev/null; then
+              echo "Backend is ready (attempt $i)."
+              exit 0
+            fi
+            if ! kill -0 "$PID" 2>/dev/null; then
+              echo "Backend process exited unexpectedly."
+              head -n 40 ../backend.log || true
+              tail -n 40 ../backend.log || true
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "Backend failed to start within 90 seconds."
+          head -n 40 ../backend.log || true
+          tail -n 40 ../backend.log || true
+          exit 1
+
+      - name: تشغيل اختبارات الواجهة (UI)
+        working-directory: e2e
+        run: npm run test:ui
+
+      - name: عرض سجل الخادم عند الفشل
+        if: failure()
+        run: |
+          echo "=== Backend log (first 40 lines) ==="
+          head -n 40 backend.log || true
+          echo "=== Backend log (last 40 lines) ==="
+          tail -n 40 backend.log || true
+
+      - name: رفع تقرير Playwright HTML عند فشل اختبارات الواجهة
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-html-report
+          path: e2e/playwright-report/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: إيقاف خادم Spring Boot
+        if: always()
+        run: |
+          if [ -n "${SERVER_PID:-}" ]; then
+            pkill -P "$SERVER_PID" 2>/dev/null || true
+            kill "$SERVER_PID" 2>/dev/null || true
+          fi
